@@ -1,8 +1,8 @@
 # IA-cat (Jarvis / Adomo)
 
 Assistente de IA local/nuvem com memória semântica, leitura de documentos/imagens,
-integração com o Google Calendar e controle de mouse/teclado (RPA, experimental),
-rodando numa interface de terminal (TUI).
+busca na web, integração com o Google Calendar e controle de mouse/teclado (RPA,
+experimental), rodando numa interface de terminal (TUI).
 
 ## Como funciona (visão geral)
 
@@ -15,13 +15,18 @@ rodando numa interface de terminal (TUI).
   local se necessário; `local` e `nuvem` forçam um dos dois.
 - **Memória semântica**: embeddings gerados com `sentence-transformers`
   (`all-MiniLM-L6-v2`), buscando conversas antigas relevantes por similaridade de
-  cosseno.
+  cosseno, com geração de resumos em segundo plano para comprimir o histórico.
+- **Busca na web**: ferramenta de pesquisa na web disponível via function calling.
 - **Google Calendar**: criar, editar e apagar eventos via function calling
   (só disponível no modo nuvem).
 - **Controle de PC (RPA)** *(em desenvolvimento, ainda não estável)*: mover mouse,
   clicar, digitar, tirar screenshot, e ações sensíveis (enviar texto+Enter,
   deletar arquivo, instalar pacote, fechar janela) com confirmação obrigatória
   antes de executar.
+
+> **Reconhecimento de fala:** há uma pasta reservada para isso (`jarvis/voz/`),
+> mas o recurso ainda não foi implementado — a pasta hoje só contém um
+> `__init__.py` vazio.
 
 ## Estrutura do projeto
 
@@ -37,13 +42,17 @@ IA-cat/
 ├── interface/
 │   └── interface.py            # TUI (Textual): chat, sidebar de status/memória, comandos \
 ├── jarvis/
+│   ├── dados/
+│   │   ├── schema_ferramentas.json   # schema das tools (function calling) usado pelo motor
+│   │   ├── motor_latex_dados.json    # dados auxiliares do conversor de LaTeX
+│   │   └── textos_interface.json     # textos fixos usados na TUI
 │   ├── entrada/
 │   │   └── captura_tela.py     # pega a última print tirada
 │   ├── ia/
 │   │   ├── motor.py            # motor_pensamento: orquestra nuvem/local, ferramentas e memória
 │   │   ├── visao.py            # leitura óptica de imagens (local + fallback nuvem)
 │   │   ├── roteador.py         # classifica a intenção da pergunta e comprime memória
-│   │   └── ferramentas.py      # schema das tools (function calling) do calendário
+│   │   └── ferramentas.py      # schema/execução das tools (function calling) do calendário
 │   ├── integracoes/
 │   │   ├── controle_pc.py      # RPA (pyautogui, experimental): mouse/teclado/arquivo/pacote, com confirmação
 │   │   ├── google_calendar.py  # criar/editar/apagar eventos
@@ -51,13 +60,17 @@ IA-cat/
 │   │   └── autenticar_google.py# script de autenticação OAuth (rodar 1x)
 │   ├── memoria/
 │   │   ├── embeddings.py       # gerar embeddings, busca semântica, RAG de documentos
+│   │   ├── banco.py            # busca de contexto e registro de turnos de conversa
+│   │   ├── resumos.py          # geração de resumos da memória em segundo plano
 │   │   └── persistencia.py     # carregar/salvar o historico.json
 │   ├── utils/
 │   │   ├── motor_latex.py      # converte LaTeX (\frac, \boxed, aligned, etc.) para unicode
 │   │   ├── animacao.py         # LoadingAnimado
+│   │   ├── tempo.py            # utilidades de data/hora
 │   │   └── texto.py            # corte de histórico, detecção de recusa/resposta ruim
-│   ├── voz/                    # reconhecimento de fala (identificacaodefala.py)
-│   ├── web/                    # renderização de respostas em HTML
+│   ├── voz/                    # reservado para reconhecimento de fala (ainda não implementado)
+│   ├── web/                    # busca na web e renderização de respostas em HTML
+│   │   ├── pesquisa_web.py     # ferramenta "pesquisar_na_web" usada pelo motor
 │   │   ├── renderizador.py
 │   │   └── template.html
 │   └── config.py               # env, paths, clientes de IA, regras e prompts base
